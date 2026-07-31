@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データの扱い｜営農ナビAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>データの扱い</h1>
+  <p class="sub mb-3">このツールは「データを預からない」構造で作られています。どの情報がどこまで行くのかを、この1枚で説明します。</p>
+
+  <section>
+    <div class="flow">
+      <div class="zone zone-local">
+        <h3 class="mb-1">あなたの端末（保存はここまで）</h3>
+        <ul>
+          <li>相談の内容と回答の履歴</li>
+          <li>作業記録の台帳</li>
+          <li>AIのAPIキー（入れた場合のみ）</li>
+          <li>設定（回答の作り方・モデル名）</li>
+        </ul>
+        <p class="sub mt-2">すべてブラウザ内（localStorage）に保存。運営者のサーバーには保存されません。「キーを消す」「全て消す」でいつでも消去できます。</p>
+      </div>
+      <div class="border"></div>
+      <div class="zone zone-out">
+        <h3 class="mb-1">線を越えるもの（利用者が有効にした時だけ）</h3>
+        <ul>
+          <li>AIへの質問文と知識カードの本文 → 利用者自身が設定したAI（Claude／Gemini）へ直接送信</li>
+          <li>音声を使う場合の音声データ → ブラウザ提供元の音声認識（Chrome系）</li>
+        </ul>
+        <p class="sub mt-2">既定ではどちらも無効です。既定の「自分のAIに貼る」方式では、このページからの外部送信はありません。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>通信先の一覧（これが全部です）</h2>
+    <div class="card-white">
+      <table>
+        <thead><tr><th>通信先</th><th>目的</th><th>いつ</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub Pages</td><td>このページ・知識データの配信</td><td>ページを開いた時</td></tr>
+          <tr><td>フォント配信（Google Fonts）</td><td>文字の書体の読み込み</td><td>ページを開いた時</td></tr>
+          <tr><td>Anthropic API（Claude）</td><td>回答の生成と検査</td><td>利用者がキーを入れて有効にした時のみ</td></tr>
+          <tr><td>Google Gemini API</td><td>回答の生成と検査</td><td>利用者がキーを入れて有効にした時のみ</td></tr>
+          <tr><td>ブラウザの音声認識</td><td>音声の文字起こし</td><td>マイクボタンを押した時のみ（Chrome系）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>回答の説明可能性</h2>
+    <div class="grid-3">
+      <div class="card-white"><h3>出所の明示</h3><p class="sub mt-1">AIの根拠は知識カードに限定し、カードには出所（公的資料／当社実務／ダミー）と登録時期が付きます。どの回答がどの資料に基づくかを後から追えます。</p></div>
+      <div class="card-white"><h3>回答前の検査</h3><p class="sub mt-1">数値の整合・出典の明示・断定しすぎの3点を検査し、通らない回答は書き直させます。検査の記録は相談ログに残り、CSVで取り出せます。</p></div>
+      <div class="card-white"><h3>古い情報の抑制</h3><p class="sub mt-1">登録から1年を超えたカードには「要再確認」が表示され、鮮度を確かめてから使う運用を促します。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>正直な線引き（この試作版でできないこと）</h2>
+    <div class="card">
+      <p class="sub">・複数人での利用者管理・サーバー側の閲覧権限制御は、この試作版にはありません（端末単位の分離のみ）。<br>
+      ・組織としての第三者認証（ISMS等）は取得していません。<br>
+      ・実運用の段階では、AI呼び出しを行政要件に合わせた中継サーバー（認証・記録つき）に載せ替える構成を用意しています。画面側はそのまま使えます。</p>
+    </div>
+  </section>
+</main>
+<script src="js/ui.js"></script>
+<script>UI.mount("security.html");</script>
+</body>
+</html>

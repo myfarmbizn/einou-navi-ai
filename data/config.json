@@ -1,0 +1,10 @@
+{
+  "models": {
+    "anthropic": { "label": "Claude", "model": "claude-sonnet-5" },
+    "gemini": { "label": "Gemini", "model": "gemini-2.5-flash" }
+  },
+  "version": "0.1.0-mock",
+  "kensa": {
+    "kinshi_go": ["必ず", "絶対に", "100%", "保証します", "間違いありません"]
+  }
+}

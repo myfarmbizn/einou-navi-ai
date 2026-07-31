@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>相談する｜営農ナビAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>相談する</h1>
+  <p class="sub mb-3">質問を書くと、関係する知識カードと判断木を選び、検査を通してから答えます。既定は「自分のAIに貼る」方式（外部送信なし）です。</p>
+
+  <div class="grid-2">
+    <div>
+      <div class="chat-area" id="chat"></div>
+      <div class="chat-input">
+        <textarea id="q" placeholder="例）ハウスの補助金が使えると聞きました。今の投資に使うべきでしょうか。"></textarea>
+        <button class="btn btn-primary" id="send">送る</button>
+      </div>
+      <div class="row mt-2">
+        <button class="btn btn-ghost" id="ex1">例：補助金を使うべきか</button>
+        <button class="btn btn-ghost" id="ex2">例：キャベツの生育が揃わない</button>
+        <button class="btn btn-ghost" id="csv">相談ログをCSVで保存</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card mb-2">
+        <h3 class="mb-1">判断の道すじ</h3>
+        <div id="tree-zone" class="sub">質問を送るか、下から判断木を選ぶと、分かれ道がここに表示されます。</div>
+        <div class="row mt-2">
+          <select id="tree-select"><option value="">判断木を選んで自分でなぞる</option></select>
+        </div>
+        <div id="tree-walk" class="mt-2"></div>
+      </div>
+
+      <div class="card mb-2">
+        <h3 class="mb-1">回答前の検査（評価ループ）</h3>
+        <div class="harness" id="harness"><div class="sub">回答を作るとき、ここに検査の様子が表示されます。</div></div>
+      </div>
+
+      <div class="card">
+        <h3 class="mb-1">AIの設定</h3>
+        <div class="settings">
+          <label>回答の作り方</label>
+          <select id="provider">
+            <option value="off">自分のAIに貼る（外部送信なし・既定）</option>
+            <option value="anthropic">Claude API（自分のキーで直接呼ぶ）</option>
+            <option value="gemini">Gemini API（自分のキーで直接呼ぶ）</option>
+          </select>
+          <div id="key-zone" class="hidden">
+            <label>APIキー（この端末のブラウザにだけ保存されます）</label>
+            <input type="password" id="apikey" autocomplete="off">
+            <label class="mt-1">モデル名（空欄なら標準設定）</label>
+            <input type="text" id="model" placeholder="">
+            <div class="row mt-1">
+              <button class="btn btn-ghost" id="save-key">保存</button>
+              <button class="btn btn-ghost" id="clear-key">キーを消す</button>
+            </div>
+          </div>
+          <small id="env-note"></small>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/ui.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/engine.js"></script>
+<script>
+UI.mount("soudan.html");
+const $ = id => document.getElementById(id);
+let walker = null;
+
+function addBubble(cls, html) {
+  const div = document.createElement("div");
+  div.className = "bubble " + cls;
+  div.innerHTML = html;
+  $("chat").appendChild(div);
+  div.scrollIntoView({ behavior: "smooth", block: "end" });
+  return div;
+}
+
+function cardRefsHtml(cards) {
+  if (!cards || !cards.length) return "";
+  return '<div class="refs">' + cards.map(c => {
+    const d = c.tags.dedokoro || {};
+    const badge = d.kind === "ダミー" ? '<span class="badge badge-amber">ダミーデータ（実装先の実数に差し替え）</span>'
+      : d.kind === "公的資料" ? '<span class="badge badge-green">公的資料</span>'
+      : '<span class="badge badge-gray">当社実務</span>';
+    return `<small>${UI.esc(c.id)} ${UI.esc(c.title)} ${badge}</small>`;
+  }).join("<br>") + "</div>";
+}
+
+function renderChecks(steps) {
+  const zone = $("harness");
+  zone.innerHTML = "";
+  steps.forEach(s => zone.appendChild(s));
+}
+
+function checkRow(name, state, note) {
+  const div = document.createElement("div");
+  div.className = "check" + (state === "pass" ? " pass" : state === "fail" ? " fail" : "");
+  const mark = state === "pass" ? "○" : state === "fail" ? "△" : "…";
+  div.innerHTML = `<span class="mark">${mark}</span><span>${UI.esc(name)}</span><span class="meta">${UI.esc(note || "")}</span>`;
+  return div;
+}
+
+function renderTreeState() {
+  const zone = $("tree-walk");
+  if (!walker) { zone.innerHTML = ""; return; }
+  const items = walker.history.map(h =>
+    `<li class="done">${UI.esc(h.q)}<br><span class="ans">→ ${h.ans}</span></li>`).join("");
+  const n = walker.node();
+  let now = "";
+  if (!n) {
+    now = '<li class="now">（判断木の終端に到達）</li>';
+  } else if (n.kind === "action") {
+    now = `<li class="now">結論：${UI.esc(n.text)}<br><small>確信度：${UI.esc(n.kakushindo || "未記載")}／根拠：${(n.refs || []).join(", ")}</small></li>`;
+  } else {
+    now = `<li class="now">${UI.esc(n.q)}<br>
+      <span class="row mt-1">
+        <button class="btn btn-secondary" onclick="answerTree(true)">はい</button>
+        <button class="btn btn-secondary" onclick="answerTree(false)">いいえ</button>
+        ${walker.history.length ? '<button class="btn btn-ghost" onclick="backTree()">戻る</button>' : ""}
+      </span></li>`;
+  }
+  zone.innerHTML = `<ul class="stepper">${items}${now}</ul>`;
+}
+function answerTree(yes) { walker.answer(yes); renderTreeState(); }
+function backTree() { walker.back(); renderTreeState(); }
+
+async function ask() {
+  const q = $("q").value.trim();
+  if (!q) return;
+  $("q").value = "";
+  addBubble("bubble-user", UI.esc(q));
+  const steps = [];
+  const building = checkRow("知識カードと判断木の選択", "", "検索中");
+  steps.push(building); renderChecks(steps);
+
+  try {
+    const result = await Engine.harness(q, {
+      onStep(s) {
+        if (s.type === "build") {
+          building.replaceWith(checkRow("知識カードと判断木の選択", "pass",
+            `カード${s.cards.length}件${s.tree ? "・判断木「" + s.tree.title + "」" : ""}`));
+          if (s.tree) {
+            walker = Engine.walkTree(s.tree.id);
+            $("tree-zone").textContent = "この質問に対応する判断木：" + s.tree.title;
+            renderTreeState();
+          }
+        }
+        if (s.type === "check") {
+          steps.push(checkRow(s.check.name, s.check.pass ? "pass" : "fail", s.check.note));
+          renderChecks(steps);
+        }
+        if (s.type === "judge") {
+          steps.push(checkRow("AI検査員の採点", s.judge.score >= 7 ? "pass" : "fail",
+            s.judge.score.toFixed(1) + "点 " + s.judge.comment));
+          renderChecks(steps);
+        }
+        if (s.type === "retry") {
+          steps.push(checkRow("書き直し（" + s.attempt + "回目）", "fail", "検査コメントを反映して再生成"));
+          renderChecks(steps);
+        }
+      }
+    });
+
+    if (result.mode === "prompt") {
+      const div = addBubble("bubble-ai", "");
+      div.innerHTML =
+        "<strong>自分のAIに貼る指示文を用意しました。</strong><br><small>下の内容をコピーして、普段使っているAIチャットに貼り付けてください。回答の検査規則も指示文に含まれています。</small>" +
+        `<textarea style="width:100%;min-height:140px;margin-top:8px;font-size:12px">${UI.esc(result.prompt)}</textarea>` +
+        `<span class="row mt-1"><button class="btn btn-secondary" onclick="navigator.clipboard.writeText(this.parentNode.previousSibling.value).then(()=>this.textContent='コピーしました')">コピーする</button></span>` +
+        cardRefsHtml(result.cards);
+      renderChecks([checkRow("指示文の組み立て", "pass", "検査規則（出典明示・断定禁止・数値の根拠）を指示文に埋め込み済み")]);
+    } else {
+      addBubble("bubble-ai", UI.esc(result.answer) + cardRefsHtml(result.cards) +
+        `<div class="refs"><small>再生成 ${result.attempts - 1}回／検査 ${result.checks.filter(c => c.pass).length}/${result.checks.length} 項目通過</small></div>`);
+    }
+  } catch (e) {
+    addBubble("bubble-ai", "エラー：" + UI.esc(e.message));
+  }
+}
+
+Engine.load().then(() => {
+  Engine.trees.forEach(t => {
+    const o = document.createElement("option");
+    o.value = t.id; o.textContent = t.title;
+    $("tree-select").appendChild(o);
+  });
+  $("env-note").textContent = "設定はこの端末のブラウザにのみ保存されます（バージョン " + Engine.config.version + "）";
+});
+
+$("tree-select").onchange = e => {
+  if (!e.target.value) return;
+  walker = Engine.walkTree(e.target.value);
+  $("tree-zone").textContent = "自分でなぞるモード：はい／いいえで進めます。";
+  renderTreeState();
+};
+$("send").onclick = ask;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(); });
+$("ex1").onclick = () => { $("q").value = "ハウスのリノベーションに補助金が使えると聞きました。今の投資に使うべきでしょうか。"; };
+$("ex2").onclick = () => { $("q").value = "キャベツを定植しましたが生育が揃いません。何から確認すべきですか。"; };
+$("csv").onclick = () => UI.csvDownload("einou_soudan_log.csv", Engine.logsCsv());
+
+const prov = $("provider");
+prov.value = AIENV.provider;
+function syncKeyZone() {
+  const p = prov.value;
+  $("key-zone").classList.toggle("hidden", p === "off");
+  if (p !== "off") {
+    $("apikey").value = AIENV.key(p);
+    $("model").value = localStorage.getItem("einou.model." + p) || "";
+    $("model").placeholder = ((Engine.config.models || {})[p] || {}).model || "";
+  }
+}
+prov.onchange = () => { AIENV.provider = prov.value; syncKeyZone(); };
+$("save-key").onclick = () => {
+  const p = prov.value;
+  AIENV.setKey(p, $("apikey").value.trim());
+  AIENV.setModel(p, $("model").value.trim());
+  $("env-note").textContent = "保存しました（この端末のみ）";
+};
+$("clear-key").onclick = () => {
+  AIENV.clearKeys();
+  $("apikey").value = "";
+  $("env-note").textContent = "保存されていたキーを全て消しました";
+};
+syncKeyZone();
+</script>
+</body>
+</html>

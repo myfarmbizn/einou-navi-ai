@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記録する｜営農ナビAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>記録する</h1>
+  <p class="sub mb-3">話すだけで作業記録が台帳になります。記録はこの端末にだけ保存されます。</p>
+
+  <div class="grid-2">
+    <div class="card mic-zone">
+      <div class="row">
+        <button class="mic-btn" id="mic" title="話して記録"></button>
+        <div>
+          <h3 id="mic-label">押して話す</h3>
+          <small id="mic-sub">例：「3番圃場、キャベツ定植、300株、山田と佐藤、9時から11時」</small>
+        </div>
+      </div>
+      <div class="live-text" id="live"></div>
+      <div class="notice notice-amber mt-2">
+        音声認識はブラウザの機能を使います（Chrome系では音声がブラウザ提供元で処理されます）。音声を使わず下の手入力でも同じことができます。
+      </div>
+      <div class="chat-input">
+        <textarea id="manual" placeholder="手入力：3番圃場、キャベツ定植、300株、山田と佐藤、9時から11時"></textarea>
+        <button class="btn btn-primary" id="add">台帳へ</button>
+      </div>
+      <div class="row mt-2">
+        <button class="btn btn-ghost" id="example">例文を入れる</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="row mb-2" style="justify-content:space-between">
+        <h2 style="margin:0">台帳</h2>
+        <span class="row">
+          <button class="btn btn-ghost" id="csv">CSVで保存</button>
+          <button class="btn btn-ghost" id="clear">全て消す</button>
+        </span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="ledger">
+          <thead><tr><th>記録日時</th><th>圃場</th><th>品目</th><th>作業</th><th>担当</th><th>時間</th><th>数量</th><th>メモ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/ui.js"></script>
+<script src="js/kiroku.js"></script>
+<script>
+UI.mount("kiroku.html");
+const $ = id => document.getElementById(id);
+$("mic").innerHTML = UI.ICONS.micWhite;
+
+function renderLedger() {
+  const tb = document.querySelector("#ledger tbody");
+  tb.innerHTML = Kiroku.ledger().map(r =>
+    `<tr><td><small>${UI.esc(r.at || "")}</small></td><td>${UI.esc(r.hojo)}</td><td>${UI.esc(r.hinmoku)}</td><td>${UI.esc(r.sagyo)}</td><td>${UI.esc(r.hito)}</td><td>${UI.esc(r.jikan)}</td><td class="num">${UI.esc(r.suryo)}</td><td><small>${UI.esc(r.memo)}</small></td></tr>`
+  ).join("");
+}
+
+function addText(text) {
+  if (!text.trim()) return;
+  Kiroku.add(Kiroku.parse(text.trim()));
+  renderLedger();
+  $("live").textContent = "";
+}
+
+if (Kiroku.supported()) {
+  $("mic").onclick = () => {
+    if (Kiroku.listening) { Kiroku.stop(); return; }
+    Kiroku.start(
+      (text, isFinal) => {
+        $("live").textContent = text;
+        if (isFinal) addText(text);
+      },
+      (on, err) => {
+        $("mic").classList.toggle("rec", on);
+        $("mic-label").textContent = on ? "聞いています…（もう一度押すと停止）" : "押して話す";
+        if (err) $("mic-sub").textContent = "音声認識エラー: " + err + "（手入力をご利用ください）";
+      }
+    );
+  };
+} else {
+  $("mic").disabled = true;
+  $("mic-label").textContent = "このブラウザは音声認識に対応していません";
+  $("mic-sub").textContent = "下の手入力欄から記録できます。";
+}
+
+$("add").onclick = () => { addText($("manual").value); $("manual").value = ""; };
+$("example").onclick = () => { $("manual").value = "3番圃場、キャベツ定植、300株、山田と佐藤、9時から11時"; };
+$("csv").onclick = () => UI.csvDownload("einou_daicho.csv", Kiroku.csv());
+$("clear").onclick = () => { if (confirm("台帳を全て消しますか？（この端末内の記録だけが消えます）")) { Kiroku.clear(); renderLedger(); } };
+renderLedger();
+</script>
+</body>
+</html>

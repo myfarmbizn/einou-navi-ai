@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知識をみる｜営農ナビAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>知識をみる</h1>
+  <p class="sub mb-3">AIが根拠に使う知識カードの一覧です。すべてのカードに出所と登録時期が付き、AIはここに無いことを根拠にしません。</p>
+
+  <div class="card mb-3">
+    <div class="row">
+      <input type="text" id="q" placeholder="ことばで探す（例：補助金、キャベツ）" style="flex:1;font-family:var(--font-body);font-size:14px;border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 12px;background:#fff;color:var(--ink)">
+    </div>
+    <div class="mt-2" id="tags"></div>
+  </div>
+
+  <p class="sub" id="count"></p>
+  <div id="cards"></div>
+</main>
+
+<script src="js/ui.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/engine.js"></script>
+<script>
+UI.mount("chishiki.html");
+const $ = id => document.getElementById(id);
+let activeTags = new Set();
+
+function monthsOld(sendo) {
+  if (!sendo) return 999;
+  const [y, m] = sendo.split("-").map(Number);
+  const now = new Date();
+  return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+}
+
+function dedokoroBadge(d) {
+  if (!d) return '<span class="badge badge-gray">出所未記載</span>';
+  if (d.kind === "ダミー") return '<span class="badge badge-amber">ダミーデータ（実装先の実数に差し替え）</span>';
+  if (d.kind === "公的資料") return '<span class="badge badge-green">公的資料</span>';
+  return '<span class="badge badge-gray">当社実務</span>';
+}
+
+function allTags() {
+  const set = new Map();
+  Engine.cards.forEach(c => {
+    [].concat(c.tags.hinmoku || [], c.tags.bamen || [], c.tags.sakugata || []).forEach(t => set.set(t, (set.get(t) || 0) + 1));
+  });
+  return [...set.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const rows = Engine.cards.filter(c => {
+    const tagvals = [].concat(c.tags.hinmoku || [], c.tags.bamen || [], c.tags.sakugata || [], c.tags.chiiki || []);
+    for (const t of activeTags) if (!tagvals.includes(t)) return false;
+    if (q && !(c.title + c.body + tagvals.join(" ")).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  $("count").textContent = rows.length + "件 ／ 全" + Engine.cards.length + "件";
+  $("cards").innerHTML = rows.map(c => {
+    const d = c.tags.dedokoro || {};
+    const old = monthsOld(c.tags.sendo) > 12;
+    const tags = [].concat(c.tags.hinmoku || [], c.tags.bamen || [], c.tags.sakugata || [])
+      .map(t => `<span class="tag" onclick="toggleTag('${UI.esc(t)}')">${UI.esc(t)}</span>`).join("");
+    return `<div class="kcard">
+      <h3>${UI.esc(c.id)}　${UI.esc(c.title)}</h3>
+      <p class="body">${UI.esc(c.body)}</p>
+      <div>${tags}</div>
+      <div class="meta">
+        ${dedokoroBadge(d)}
+        <span>出所：${UI.esc(d.ref || "未記載")}</span>
+        <span>登録：${UI.esc(c.tags.sendo || "不明")}</span>
+        ${old ? '<span class="badge badge-amber">1年超・要再確認</span>' : ""}
+        ${d.kakunin ? '<span class="badge badge-green">原典確認済み</span>' : '<span class="badge badge-gray">原典未確認</span>'}
+      </div>
+    </div>`;
+  }).join("") || '<p class="sub">条件に合うカードがありません。</p>';
+}
+
+function toggleTag(t) {
+  activeTags.has(t) ? activeTags.delete(t) : activeTags.add(t);
+  renderTags(); render();
+}
+function renderTags() {
+  $("tags").innerHTML = allTags().map(([t, n]) =>
+    `<span class="tag ${activeTags.has(t) ? "on" : ""}" onclick="toggleTag('${UI.esc(t)}')">${UI.esc(t)}<small> ${n}</small></span>`).join("");
+}
+
+Engine.load().then(() => { renderTags(); render(); });
+$("q").addEventListener("input", render);
+</script>
+</body>
+</html>

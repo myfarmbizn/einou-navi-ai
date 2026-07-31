@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>営農ナビAI｜産地の判断を、根拠つきで。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>産地の判断を、根拠つきで。</h1>
+    <p>現場の質問に、地域の知識と出典を添えて答えるAI。<br>回答は出す前にAI自身が検査し、データはあなたの端末の中で完結します。</p>
+    <div class="row">
+      <a class="btn btn-primary" href="soudan.html">相談をはじめる</a>
+      <a class="btn btn-secondary" href="demo.html">展示デモを見る</a>
+    </div>
+  </section>
+
+  <section class="grid-3">
+    <a class="card" href="soudan.html" style="display:block">
+      <div class="mb-1" id="icon-chat"></div>
+      <h3>相談する</h3>
+      <p class="sub">判断の分かれ道を一つずつなぞりながら、出典つきで答えます。</p>
+    </a>
+    <a class="card" href="kiroku.html" style="display:block">
+      <div class="mb-1" id="icon-mic"></div>
+      <h3>記録する</h3>
+      <p class="sub">スマホに話すだけで、作業記録が台帳の形に整います。</p>
+    </a>
+    <a class="card" href="chishiki.html" style="display:block">
+      <div class="mb-1" id="icon-book"></div>
+      <h3>知識をみる</h3>
+      <p class="sub">すべての知識カードに出所と登録時期が付いています。</p>
+    </a>
+  </section>
+
+  <section>
+    <div class="notice">
+      <span id="icon-shield"></span>
+      <span>データは端末内に保存します。外部への送信は、利用者が自分で有効にしたAI呼び出しのみです。<a href="security.html">仕組みをみる</a></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>このツールの考え方</h2>
+    <div class="grid-3">
+      <div class="card-white">
+        <h3>判断の道すじを見せる</h3>
+        <p class="sub mt-1">答えだけを出しません。先輩農家や支援実務の判断の分かれ道（判断木）を、どこを通ったかまで示します。</p>
+      </div>
+      <div class="card-white">
+        <h3>答えを出す前に検査する</h3>
+        <p class="sub mt-1">数値の整合・出典の明示・断定しすぎの3点をAIの回答に対して検査し、通らなければ書き直させます。</p>
+      </div>
+      <div class="card-white">
+        <h3>データを預からない</h3>
+        <p class="sub mt-1">経営データも記録も端末の中だけ。運営者のサーバーには保存されず、持ち主はずっとあなたのままです。</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="js/ui.js"></script>
+<script>
+UI.mount("index.html");
+document.getElementById("icon-chat").innerHTML = UI.ICONS.chat;
+document.getElementById("icon-mic").innerHTML = UI.ICONS.mic;
+document.getElementById("icon-book").innerHTML = UI.ICONS.book;
+document.getElementById("icon-shield").innerHTML = UI.ICONS.shield;
+</script>
+</body>
+</html>
