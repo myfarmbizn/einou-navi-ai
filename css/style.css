@@ -213,19 +213,41 @@ td.num{font-weight:400}
 .flow li{padding:4px 0;border-bottom:1px dashed var(--line)}
 .flow li:last-child{border-bottom:none}
 
-/* 展示モード */
-.demo-stage{max-width:1200px;margin:0 auto;padding:var(--sp-4);min-height:70vh}
-.demo-stage h2{font-size:32px}
-.demo-stage .bubble{font-size:24px;line-height:1.7}
-.demo-stage .harness .check{font-size:22px;padding:14px 22px}
-.demo-kpi{font-size:96px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--green);line-height:1.1}
-.demo-kpi small{font-size:28px;color:var(--sub);font-weight:400}
-.demo-url{
-  position:fixed;right:var(--sp-3);bottom:var(--sp-3);
-  background:#fff;border:1px solid var(--line);border-radius:var(--radius-s);
-  padding:10px 16px;font-size:14px;color:var(--sub);
+/* 相談画面（v2） */
+.grid-soudan{display:grid;grid-template-columns:1fr 320px;gap:var(--sp-3)}
+@media(max-width:860px){.grid-soudan{grid-template-columns:1fr}}
+.profile-bar{
+  background:var(--surface);border-radius:var(--radius-l);
+  padding:var(--sp-2) var(--sp-3);
 }
-.demo-wait{font-size:26px;color:var(--ink);padding:var(--sp-5) 0}
+.profile-view{display:flex;align-items:center;gap:var(--sp-1)}
+.chips-label{font-size:13px;color:var(--sub);font-weight:500;min-width:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-family:var(--font-body);font-size:13px;font-weight:500;
+  background:#fff;color:var(--sub);border:1px solid var(--line);
+  border-radius:999px;padding:4px 14px;cursor:pointer;
+  transition:background .2s ease-out;
+}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.prompt-out{
+  width:100%;min-height:150px;margin-top:8px;font-size:12px;line-height:1.6;
+  font-family:var(--font-body);border:1px solid var(--line);
+  border-radius:var(--radius-s);padding:8px;background:var(--paper);color:var(--ink);
+}
+.asec{margin-bottom:var(--sp-2)}
+.asec h4{
+  font-size:13px;font-weight:700;color:var(--green);
+  border-left:3px solid var(--green);padding-left:8px;margin-bottom:4px;
+}
+.asec p{font-size:15px;margin:0;white-space:pre-wrap}
+.fold{margin-top:var(--sp-1);border-top:1px solid var(--line);padding-top:var(--sp-1)}
+.fold summary{font-size:12px;color:var(--sub);cursor:pointer;font-weight:500}
+.fold summary:hover{color:var(--green)}
+.logic-steps{font-size:13px;color:var(--sub);padding-left:20px;margin:4px 0}
+.logic-steps li{margin-bottom:2px}
+.kensa-list{list-style:none;font-size:13px;color:var(--sub);margin-top:4px}
+.kensa-list li{padding:2px 0}
 
 section{margin-bottom:var(--sp-5)}
 .mt-1{margin-top:var(--sp-1)}.mt-2{margin-top:var(--sp-2)}.mt-3{margin-top:var(--sp-3)}
